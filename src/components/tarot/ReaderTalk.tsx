@@ -42,9 +42,9 @@ export function CardBubble({ talk, reading, index, focus, onOpenCard }: { talk: 
       </div>
       <p className="rd-muted">{talk.opening}</p>
       <p>{talk.reveal}</p>
-      <p>{talk.meaning}</p>
       {talk.forQuestion && <p className="rd-q">{talk.forQuestion}</p>}
       {talk.link && <p className="rd-link">{talk.link}</p>}
+      <p className="rd-base"><b>이 자리에서 카드의 기본 뜻</b> {talk.meaning}</p>
     </Bubble>
   );
 }
@@ -53,6 +53,7 @@ export function AnswerBubble({ answer, question }: { answer: ReaderAnswer; quest
   return (
     <Bubble className="rd-answer" focus>
       <small className="rd-answer-label">{question ? '질문에 대한 해답' : '카드가 전하는 해답'}</small>
+      {question && <p className="rd-quote">“{question}”</p>}
       <p className="rd-headline">{answer.headline}</p>
       {answer.because.length > 0 && (
         <ul className="rd-because">{answer.because.map((b, i) => <li key={i}>{b}</li>)}</ul>

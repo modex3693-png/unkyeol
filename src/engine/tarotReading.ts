@@ -67,23 +67,27 @@ export const SPREADS: Record<SpreadId, Spread> = {
 
 // ---------- 질문 분석 ----------
 const TOPIC_WORDS: [TopicKey, RegExp][] = [
-  ['partner', /속마음|마음이 어떤|날 어떻게|나를 어떻게|생각하는지|좋아하는지|그 사람 마음|그사람 마음|상대 마음|관심 있|호감/],
+  ['partner', /속마음|마음이 어떤|날 어떻게|나를 어떻게|생각하는지|좋아하는지|좋아할까|날 좋아|나를 좋아|그 사람 마음|그사람 마음|상대 마음|관심 있|호감|진심일까|마음이 있을까|연락이 ?없|연락 ?안/],
   ['reunion', /재회|다시 만|헤어진|전 ?남친|전 ?여친|전 ?애인|연락 ?(이 )?올|돌아올|다시 연락/],
   ['marriage', /결혼|혼인|프러포즈|청혼|상견례|배우자|약혼/],
   ['jobChange', /이직|퇴사|전직|옮길|옮겨|그만둘|그만두|회사를 바꿀/],
   ['business', /사업|창업|가게|매출|장사|자영업|스타트업|쇼핑몰/],
   ['study', /시험|공부|합격|학업|수능|자격증|성적|입시|대학원|유학|편입|고시/],
   ['money', /돈|재물|금전|투자|주식|코인|대출|빚|월급|부업|재테크|수입|로또/],
-  ['work', /직장|회사|승진|상사|업무|취업|취직|면접|일자리|커리어|동료와 일/],
-  ['love', /연애|사랑|썸|고백|남자 ?친구|여자 ?친구|남친|여친|짝사랑|소개팅|애인|연인|인연/],
-  ['relations', /친구|인간관계|동료|가족|부모|엄마|아빠|형제|자매|시댁|처가|사이가/],
+  ['work', /직장|회사|승진|상사|업무|취업|취직|면접|일자리|커리어|동료와 일|팀장|프로젝트|알바|출근|인사 ?평가/],
+  ['love', /연애|사랑|썸|고백|남자 ?친구|여자 ?친구|남친|여친|짝사랑|소개팅|애인|연인|인연|바람|이성|데이트|만남/],
+  ['relations', /친구|인간관계|동료|가족|부모|엄마|아빠|형제|자매|시댁|처가|사이가|화해|싸웠|싸움|갈등|서운/],
   ['decision', /할까 말까|선택|결정|어느 ?쪽|둘 중|할지 말지|vs|아니면/i],
 ];
 
 const CRISIS = /죽고 ?싶|자살|자해|극단적 선택|사라지고 ?싶|살기 ?싫|목숨을 끊|삶을 끝/;
 
+/** 질문의 종류: 언제/왜/어떻게/상대 마음/될까요/선택/그 밖의 고민 */
+export type QuestionKind = 'when' | 'why' | 'how' | 'feeling' | 'yesno' | 'choice' | 'open';
+
 export interface QuestionAnalysis {
   text: string;
+  kind: QuestionKind;
   topic: TopicKey;
   detected: TopicKey[];
   suggestedSpread: SpreadId;
@@ -103,12 +107,19 @@ export function analyzeQuestion(raw: string): QuestionAnalysis {
   const suggestedSpread: SpreadId = isChoice ? 'choice'
     : ['partner', 'reunion', 'love', 'marriage', 'relations'].includes(topic) ? 'relation'
     : text ? 'sao' : 'three';
+  const kind: QuestionKind = !text ? 'open'
+    : isChoice ? 'choice'
+    : /언제|몇 ?월|몇 ?년|시기|타이밍|얼마나 걸/.test(text) ? 'when'
+    : /왜|이유가|원인/.test(text) ? 'why'
+    : /어떻게|무엇을|뭘|뭐가 필요|무엇이 필요|방법|어떤 ?(노력|자세|준비)|해야 할까|하면 좋을까/.test(text) ? 'how'
+    : topic === 'partner' ? 'feeling'
+    : yesNo ? 'yesno' : 'open';
   const notices: string[] = [];
   if (/병|암|수술|건강|아프|진단|치료|임신/.test(text)) notices.push('건강과 관련된 질문은 타로로 판단하지 말고 반드시 의료 전문가와 상담하세요. 타로는 마음을 정리하는 참고로만 봐 주세요.');
   if (/소송|재판|고소|법적|변호사|합의금/.test(text)) notices.push('법적인 문제는 결과를 예측하지 않아요. 중요한 결정은 법률 전문가의 조언을 받으세요.');
   if (/주식|코인|투자|대출|빚|로또|부동산/.test(text)) notices.push('투자나 대출에 대한 결정을 타로에 맡기지 마세요. 카드는 마음가짐에 대한 참고일 뿐 재정 조언이 아니에요.');
   if (yesNo) notices.push('타로는 정해진 예/아니오를 알려 주기보다 지금의 흐름과 선택에 따른 가능성을 보여 줘요.');
-  return { text, topic, detected, suggestedSpread, yesNo, crisis: CRISIS.test(text), notices };
+  return { text, kind, topic, detected, suggestedSpread, yesNo, crisis: CRISIS.test(text), notices };
 }
 
 // ---------- 문장 도우미 ----------
@@ -218,7 +229,9 @@ function topicText(card: CardData, topic: TopicKey, kind: PositionKind, reversed
   const key: keyof TopicReadings = kind === 'other' && ['love', 'reunion', 'marriage', 'partner'].includes(topic) ? 'partner' : topic;
   const base = card.topics[key];
   if (!reversed) return base;
-  return `역방향이라 이 흐름은 지금 '${REV_TYPE_INFO[rt!].ko}' 상태예요. 막힌 것이 풀리면 카드가 가리키는 방향은 이래요. ${base}`;
+  return rt === 'release'
+    ? `${base} 역방향이라 지금은 힘든 흐름에서 서서히 벗어나는 중이에요.`
+    : `${base} 다만 역방향이라 지금은 이 흐름이 '${REV_TYPE_INFO[rt!].ko}' 상태여서 바로 드러나지 않을 수 있어요.`;
 }
 
 function elementKeyOf(card: CardData) {

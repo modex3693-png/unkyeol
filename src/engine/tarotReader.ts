@@ -29,7 +29,7 @@ const ORD = ['첫 번째', '두 번째', '세 번째', '네 번째', '다섯 번
 
 /** 질문 주제별로 '될까요?'에 답할 때 쓰는 말 */
 const CHANCE: Record<TopicKey, string> = {
-  general: '바라는 일이 이뤄질 가능성',
+  general: '그렇게 했을 때 좋은 흐름이 이어질 가능성',
   love: '이 마음이 이어질 가능성',
   partner: '두 사람의 마음이 통할 가능성',
   reunion: '다시 이어질 가능성',
@@ -43,7 +43,6 @@ const CHANCE: Record<TopicKey, string> = {
   decision: '이 선택이 좋은 결과로 이어질 가능성',
 };
 
-const HOW_Q = /무엇|뭘|뭐가|뭐를|어떻게|어떤|왜|언제|어디|무슨|방법/;
 
 function firstSentence(s: string): string {
   const m = s.match(/^.+?[.!?](\s|$)/);
@@ -98,9 +97,26 @@ function cardName(c: CardReading): string {
   return `${c.card.ko}${c.reversed ? '(역방향)' : ''}`;
 }
 
+/** 이 카드를 질문 주제에 맞춰 읽은 문장. 주제를 못 찾은 고민은 '선택과 결정' 풀이로 읽는다. */
+function topicLine(c: CardReading, r: Reading): string | undefined {
+  if (c.topicText) return c.topicText;
+  if (!r.question.text) return undefined;
+  const base = c.card.topics.decision;
+  return c.reversed ? `${base} 다만 역방향이라 지금은 이 흐름이 '${c.revTypeLabel}' 상태예요.` : base;
+}
+
+function questionText(c: CardReading, r: Reading, shortQ: string): string | undefined {
+  const t = topicLine(c, r);
+  if (!t) return undefined;
+  return shortQ ? `"${shortQ}" 이 고민에 비춰 보면, ${t}` : `${TOPIC_LABEL[r.topic]} 쪽으로 보면, ${t}`;
+}
+
+const SUIT_SPEED: Record<string, number> = { wands: 2, swords: 1.5, cups: 1, pentacles: 0 };
+
 export function buildScript(r: Reading): ReaderScript {
   const n = r.cards.length;
   const q = r.question.text;
+  const shortQ = q.length > 34 ? `${q.slice(0, 32).trim()}…` : q;
   const intro = q
     ? `"${q}" 이 질문을 마음에 담고 고르신 ${n}장이에요. ${n > 1 ? '한 장씩 뒤집으면서 카드가 하는 이야기를 들려드릴게요.' : '카드를 뒤집어 볼게요.'}`
     : `지금의 흐름을 떠올리며 고르신 ${n}장이에요. ${n > 1 ? '한 장씩 뒤집으면서 이야기해 볼게요.' : '카드를 뒤집어 볼게요.'}`;
@@ -118,8 +134,7 @@ export function buildScript(r: Reading): ReaderScript {
     const reveal = c.reversed
       ? `${josa(c.card.ko, '이/가')} 거꾸로 나왔네요. ${firstSentence(c.card.scene)} 역방향은 나쁜 뜻이 아니라 이 기운이 지금 '${c.revTypeLabel}' 상태라는 신호예요.`
       : `${josa(c.card.ko, '이/가')} 나왔네요. ${firstSentence(c.card.scene)}`;
-    let forQuestion: string | undefined;
-    if (c.topicText) forQuestion = `질문하신 ${josa(TOPIC_LABEL[r.topic], '과/와')} 이어서 보면, ${c.topicText}`;
+    const forQuestion = questionText(c, r, shortQ);
     let link: string | undefined;
     if (i > 0 && links < 2) {
       const before = new Set(r.cards.slice(0, i).map((x) => x.card.id));
@@ -145,6 +160,13 @@ export function buildScript(r: Reading): ReaderScript {
   const because: string[] = [];
   let headline: string;
 
+  const kind = r.question.kind;
+  const other = r.cards.find((c) => c.position.kind === 'other');
+  const cause = r.cards.find((c) => c.position.kind === 'cause') ?? obs ?? r.cards.find((c) => c.position.kind === 'past');
+  const tl = (c: CardReading) => topicLine(c, r) ?? c.positionText;
+  const endOf = (w: string) => josa(w, '이에요/예요').slice(w.length);
+  let main: CardReading = key;
+
   if (r.spread.id === 'choice' && n === 4) {
     const [, a, b] = r.cards;
     const sa = cardScore(a), sb = cardScore(b);
@@ -157,28 +179,55 @@ export function buildScript(r: Reading): ReaderScript {
       headline = `카드는 ${win} 쪽의 흐름이 더 순조롭다고 말해요.`;
       because.push(`${win} 자리의 ${josa(cardName(w), '은/는')} ${w.card.theme}의 흐름을, 다른 쪽의 ${josa(cardName(l), '은/는')} ${l.card.theme}의 흐름을 보여 줘요.`);
     }
-  } else if (q && HOW_Q.test(q)) {
+    because.push(`A를 택하면: ${tl(a)}`, `B를 택하면: ${tl(b)}`);
+  } else if (kind === 'when') {
+    // 시기는 날짜를 정하지 않고, 카드의 속도(슈트·역방향)로 흐름의 빠르기만 말한다.
+    const speeds = r.cards.map((c) => (c.card.suit ? SUIT_SPEED[c.card.suit] : 1) - (c.reversed ? 1 : 0));
+    const v = speeds.reduce((x, y) => x + y, 0) / speeds.length;
+    const revs = r.cards.filter((c) => c.reversed).length;
+    headline = v >= 1.3 ? '카드로 보면 빠르게 움직이는 흐름이에요. 몇 주 안에 실마리가 보일 수 있어요.'
+      : v >= 0.6 ? '카드로 보면 서두르기보다 마음과 상황이 무르익을 시간이 필요해요. 몇 달 정도로 넉넉히 보세요.'
+      : '카드로 보면 천천히 쌓여 가는 흐름이에요. 조급해하기보다 시간을 길게 잡는 편이 좋아요.';
+    because.push('타로는 정확한 날짜를 알려 주지 않아요. 대신 카드의 성격으로 흐름의 빠르기를 읽어요. 완드는 빠르고, 컵은 감정이 무르익는 만큼, 펜타클은 천천히 움직여요.');
+    if (revs >= Math.ceil(n / 2)) because.push(`역방향이 ${revs}장이라 예상보다 늦어질 수 있어요.`);
+    if (end) because.push(`${end.position.label}(${cardName(end)}): ${tl(end)}`);
+    main = end ?? center;
+  } else if (kind === 'why') {
+    main = cause ?? center;
+    const t = main.card.theme;
+    headline = `이렇게 된 가장 큰 이유는 '${t}'${josa(t, '과/와').slice(t.length)} 관련이 있어요.`;
+    because.push(`${main.position.label} 자리에 나온 ${josa(cardName(main), '이/가')} 그 이유를 보여 줘요. ${main.positionText}`);
+  } else if (kind === 'feeling' && other) {
+    main = other;
+    headline = `상징적으로 보면, 상대의 마음은 '${other.card.theme}'에 가까워요.`;
+    because.push(`상대 자리에 나온 ${cardName(other)}: ${tl(other)}`);
+    because.push('카드는 상대의 속마음을 단정하지 않아요. 지금 두 사람 사이의 흐름을 상징으로 보여 줄 뿐이에요.');
+  } else if (kind === 'how') {
     headline = key.reversed
       ? `카드가 주는 답은 '${key.card.theme}'의 힘을 밖이 아니라 안에서 다시 세우는 거예요.`
-      : `카드가 주는 답을 한마디로 하면 '${key.card.theme}'${josa(key.card.theme, '이에요/예요').slice(key.card.theme.length)}.`;
+      : `카드가 주는 답을 한마디로 하면 '${key.card.theme}'${endOf(key.card.theme)}.`;
     because.push(`${key.position.label} 자리에 나온 ${josa(cardName(key), '이/가')} 그 열쇠를 쥐고 있어요. ${key.reversed ? key.positionText : key.card.at.advice}`);
-  } else if (r.question.yesNo) {
+  } else if (kind === 'yesno' || kind === 'feeling') {
     const chance = CHANCE[r.topic];
     headline = s >= 0.8 ? `결론부터 말씀드리면, ${josa(chance, '은/는')} 충분히 열려 있어요.`
       : s >= 0.2 ? `결론부터 말씀드리면, ${josa(chance, '은/는')} 있어요. 다만 저절로 오기보다 지금의 태도에 달려 있어요.`
       : s > -0.5 ? `솔직히 말씀드리면, 지금은 반반이에요. 앞으로의 선택에 따라 어느 쪽으로든 갈 수 있어요.`
       : `솔직히 말씀드리면, 지금 흐름 그대로라면 쉽지 않아요. 하지만 길이 닫힌 건 아니에요.`;
+    main = end ?? center;
   } else {
-    const t = (end ?? center).card.theme;
-    headline = `이 질문에 카드가 비추는 핵심은 '${t}'${josa(t, '이에요/예요').slice(t.length)}.`;
+    main = center;
+    headline = `이 고민에 카드가 비추는 핵심은 '${center.card.theme}'${endOf(center.card.theme)}.`;
+    because.push(`${center.position.label}(${cardName(center)}): ${tl(center)}`);
   }
 
   if (!(r.spread.id === 'choice' && n === 4)) {
-    if (end && end !== key) because.push(`${end.position.label} 자리의 ${josa(cardName(end), '은/는')} ${end.reversed ? `${end.card.theme}의 방향이 늦어지거나 다른 모습으로 올 수 있음을` : `${end.card.theme}의 방향을`} 보여 줘요.`);
-    else if (!end && center !== key) because.push(`중심 카드 ${josa(cardName(center), '은/는')} ${themeOf(center)}의 흐름을 보여 줘요.`);
-    if (obs) because.push(`걸림돌 자리에는 ${josa(cardName(obs), '이/가')} 나왔어요. ${obs.reversed ? firstSentence(obs.positionText) : obs.card.at.obstacle} 이것이 풀리면 흐름이 훨씬 가벼워져요.`);
-    if (r.question.yesNo && r.spread.id !== 'choice') {
-      const side = (c: CardReading) => c !== end && c !== key && !['obstacle', 'advice'].includes(c.position.kind);
+    // 질문에 맞춘 풀이를 근거로 든다: 지금 상황과 결과 자리
+    if (center !== main && !because.some((b) => b.includes(cardName(center)))) because.push(`지금 상황(${cardName(center)}): ${tl(center)}`);
+    if (end && end !== main && kind !== 'when') because.push(`${end.position.label}(${cardName(end)}): ${tl(end)}`);
+    else if (end && end === main && kind !== 'when') because.push(`${end.position.label}(${cardName(end)}): ${tl(end)}`);
+    if (obs && obs !== main) because.push(`걸림돌(${cardName(obs)}): ${obs.reversed ? firstSentence(obs.positionText) : obs.card.at.obstacle} 이것이 풀리면 흐름이 훨씬 가벼워져요.`);
+    if (kind === 'yesno') {
+      const side = (c: CardReading) => c !== end && c !== key && c !== center && !['obstacle', 'advice'].includes(c.position.kind);
       const helps = r.cards.filter((c) => side(c) && cardScore(c) >= 1).slice(0, 2);
       const hurts = r.cards.filter((c) => side(c) && cardScore(c) <= -1).slice(0, 1);
       if (helps.length) because.push(`${helps.map((c) => `${c.position.label}의 ${c.card.ko}`).join(', ')} 카드가 원하는 방향을 밀어 주고 있어요.`);

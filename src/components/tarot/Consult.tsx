@@ -103,6 +103,9 @@ export default function Consult({ onOpenCard }: { onOpenCard: (c: CardData) => v
           onChange={(e) => { setQuestion(e.target.value); setTopic(null); setSpreadId(null); }}
         />
         <div className="t-field-label">주제 {topic === null && question && analysis.topic !== 'general' && <em>질문에서 찾았어요</em>}</div>
+        {topic === null && question.trim().length > 3 && analysis.topic === 'general' && (
+          <p className="t-topic-hint">질문에서 주제를 찾지 못했어요. 가까운 주제를 고르면 풀이가 고민에 더 잘 맞춰져요.</p>
+        )}
         <div className="rel-chips t-topics">
           {TOPICS.map((t) => (
             <button key={t} type="button" aria-pressed={effTopic === t} onClick={() => setTopic(t)}>{TOPIC_LABEL[t]}</button>
