@@ -83,6 +83,7 @@ export default function Result({ result: r, name }: { result: SajuResult; name: 
         </div>
       </section>
 
+      <div className="result-body">
       {tab === 'today' ? <Today result={r} report={report} name={name} /> : <>
 
       <section className="card lift">
@@ -256,6 +257,7 @@ export default function Result({ result: r, name }: { result: SajuResult; name: 
         운결의 풀이는 전통 명리학 이론에 바탕을 둔 참고용 콘텐츠예요. 건강, 투자, 결혼 등 중요한 결정은 전문가와 상의하고 스스로 판단해 주세요.
         만세력 계산은 한국천문연구원 절기 시각과 1분 이내로 일치하도록 검증했어요.
       </p>
+      </div>
     </>
   );
 }

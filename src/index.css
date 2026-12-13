@@ -167,7 +167,7 @@ details.advanced[open] summary::after { content: '−'; }
 
 /* 오행 */
 .el-bars { display: grid; gap: 12px; }
-.el-bar { display: grid; grid-template-columns: 54px 1fr 64px; align-items: center; gap: 10px; font-size: 14px; }
+.el-bar { display: grid; grid-template-columns: 54px 1fr 84px; align-items: center; gap: 10px; font-size: 14px; }
 .el-bar .name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .el-dot { width: 10px; height: 10px; border-radius: 50%; }
 .track { height: 10px; background: var(--cream-2); border-radius: 999px; overflow: hidden; }
@@ -336,4 +336,80 @@ body {
 .hero.mystic, .result-hero { background-color: transparent; }
 @media (min-width: 560px) {
   .hero.mystic, .result-hero { border-radius: 0 0 28px 28px; }
+}
+
+/* ===== 넓은 화면 배치 ===== */
+.app { max-width: none; }
+.topbar { padding-left: max(20px, calc((100vw - 1200px) / 2)); padding-right: max(20px, calc((100vw - 1200px) / 2)); }
+.result-body { max-width: 1120px; margin: 0 auto; }
+
+@media (min-width: 960px) {
+  .home { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); max-width: 1280px; margin: 0 auto; gap: 28px; align-items: start; padding: 0 24px; }
+  .hero.mystic { position: sticky; top: 72px; min-height: 0; height: calc(100svh - 96px); margin: 16px 0; padding: 32px; border-radius: 28px; overflow: hidden; }
+  .home .card.lift { margin: 16px 0 24px !important; }
+  .hero.mystic .hero-cta { display: none; }
+  .home .card.lift { margin: 24px 0; padding: 36px 36px 28px; background: rgba(251, 248, 242, 0.97); }
+  .celestial { width: min(40vw, 58svh, 440px); }
+  .hero.mystic h1 { font-size: 40px; }
+
+  .result-hero { padding: 40px max(32px, calc((100vw - 1120px) / 2 + 16px)) 96px; border-radius: 0; }
+  .result-body { columns: 2; column-gap: 20px; padding: 0 16px; }
+  .result-body > .card, .result-body > .disclaimer { break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 20px; }
+  .result-hero { padding-bottom: 40px; }
+  .result-body { margin-top: 24px; }
+  .result-body > .card.lift { margin-top: 0; }
+  .result-body > .disclaimer { column-span: all; display: block; margin-top: 8px; }
+}
+@media (min-width: 560px) and (max-width: 959px) {
+  .home, .result-body { max-width: 640px; margin: 0 auto; }
+}
+
+/* ===== 첫 화면 움직임 ===== */
+.hero.mystic { --px: 0; --py: 0; }
+.celestial { transform: translate3d(calc(var(--px) * 14px), calc(var(--py) * 10px), 0); transition: transform 0.6s ease-out; animation: floaty 9s ease-in-out infinite; }
+@keyframes floaty { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+.stars { transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -6px), 0); transition: transform 0.8s ease-out; }
+.stars i.drift { animation: twinkle 4.5s ease-in-out infinite, rise 18s linear infinite; }
+@keyframes rise { from { translate: 0 0; } to { translate: 12px -140px; } }
+
+.ring-slow { animation-duration: 90s; }
+.ring-rev { animation-duration: 60s; }
+.ring-mid { animation-duration: 40s; }
+.disc .constellation line { stroke-dasharray: 3 4; animation: dash 6s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -70; } }
+.disc .constellation circle { animation: twinkle 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.disc .constellation circle:nth-child(2n) { animation-delay: 1.2s; }
+.disc .core { animation: moonpulse 6s ease-in-out infinite; }
+@keyframes moonpulse { 0%, 100% { filter: drop-shadow(0 0 14px rgba(232, 205, 150, 0.55)); } 50% { filter: drop-shadow(0 0 30px rgba(232, 205, 150, 0.95)); } }
+
+.nebula { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.neb { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.55; mix-blend-mode: screen; }
+.neb.a { width: 70%; height: 45%; left: -15%; top: 8%; background: radial-gradient(circle, rgba(110, 90, 190, 0.55), transparent 70%); animation: driftA 22s ease-in-out infinite alternate; }
+.neb.b { width: 60%; height: 40%; right: -20%; top: 40%; background: radial-gradient(circle, rgba(40, 110, 170, 0.5), transparent 70%); animation: driftB 28s ease-in-out infinite alternate; }
+.neb.c { width: 50%; height: 30%; left: 25%; bottom: 0; background: radial-gradient(circle, rgba(214, 170, 110, 0.28), transparent 70%); animation: driftA 34s ease-in-out infinite alternate-reverse; }
+@keyframes driftA { from { transform: translate(0, 0) scale(1); } to { transform: translate(18%, 10%) scale(1.15); } }
+@keyframes driftB { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-20%, -8%) scale(0.95); } }
+
+.shooting { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.shooting span { position: absolute; width: 140px; height: 1.5px; background: linear-gradient(90deg, rgba(255, 246, 223, 0.95), transparent); border-radius: 999px; opacity: 0; transform: rotate(-35deg); animation: shoot 14s linear infinite; }
+.shooting span::before { content: ''; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: #fff6df; box-shadow: 0 0 10px #fff6df; }
+@keyframes shoot {
+  0% { opacity: 0; translate: 0 0; }
+  2% { opacity: 1; }
+  8% { opacity: 0; translate: -320px 225px; }
+  100% { opacity: 0; translate: -320px 225px; }
+}
+
+.hero-copy > * { opacity: 0; animation: fadeUp 1s cubic-bezier(.2,.8,.2,1) forwards; }
+.hero-copy > *:nth-child(1) { animation-delay: 0.2s; }
+.hero-copy > *:nth-child(2) { animation-delay: 0.45s; }
+.hero-copy > *:nth-child(3) { animation-delay: 0.7s; }
+.hero-copy > *:nth-child(4) { animation-delay: 0.95s; }
+.celestial .disc { animation: discIn 1.6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes discIn { from { opacity: 0; transform: scale(0.85) rotate(-20deg); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .celestial, .stars, .neb, .shooting span, .hero-copy > *, .celestial .disc, .disc .core, .disc .constellation line, .disc .constellation circle { animation: none !important; opacity: 1; transform: none !important; }
+  .shooting { display: none; }
 }

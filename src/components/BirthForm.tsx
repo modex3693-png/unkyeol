@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import Celestial, { StarField } from './Celestial';
+import Celestial, { Nebula, ShootingStars, StarField, useParallax } from './Celestial';
 import { CITIES } from '../engine/cities';
 import { SajuInputError, calculateSaju, type BirthInput, type TimeCorrection, type ZasiRule } from '../engine/saju';
 
@@ -33,6 +33,7 @@ export default function BirthForm({ onSubmit, initial }: Props) {
   const [correction, setCorrection] = useState<TimeCorrection>(i?.correction ?? 'mean');
   const [remember, setRemember] = useState(initial?.remember ?? true);
   const [error, setError] = useState('');
+  const heroRef = useParallax<HTMLElement>();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -63,9 +64,11 @@ export default function BirthForm({ onSubmit, initial }: Props) {
   };
 
   return (
-    <>
-      <section className="hero mystic">
-        <StarField count={80} />
+    <div className="home">
+      <section className="hero mystic" ref={heroRef}>
+        <Nebula />
+        <StarField count={90} />
+        <ShootingStars />
         <Celestial />
         <div className="hero-copy">
           <p className="eyebrow">運結 · 정통 만세력</p>
@@ -191,6 +194,6 @@ export default function BirthForm({ onSubmit, initial }: Props) {
           </p>
         )}
       </form>
-    </>
+    </div>
   );
 }
