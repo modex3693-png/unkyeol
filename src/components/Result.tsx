@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Today from './Today';
+import { StarField } from './Celestial';
 import {
   BRANCHES, BRANCH_ELEMENT, ELEMENTS, ELEMENT_HANJA, ELEMENT_KO, STEMS, STEMS_HANJA, BRANCHES_HANJA, STEM_ELEMENT, ZODIAC,
   stemIsYang, type Element,
@@ -59,6 +60,7 @@ export default function Result({ result: r, name }: { result: SajuResult; name: 
   return (
     <>
       <section className="result-hero">
+        <StarField count={40} seed={21} />
         <p className="meta">
           {birthLine}
           {altDate && <><br />{altDate} · {ZODIAC[r.year.branch]}띠</>}

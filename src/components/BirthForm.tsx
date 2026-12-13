@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import Celestial, { StarField } from './Celestial';
 import { CITIES } from '../engine/cities';
 import { SajuInputError, calculateSaju, type BirthInput, type TimeCorrection, type ZasiRule } from '../engine/saju';
 
@@ -63,22 +64,22 @@ export default function BirthForm({ onSubmit, initial }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">정통 만세력 · 사주 풀이</p>
-        <h1>
-          태어난 순간의 하늘을
-          <br />
-          정확하게 읽습니다
-        </h1>
-        <p>천문 계산으로 절기와 출생 시각을 보정해 사주팔자를 세워요.</p>
-        <div className="hero-points">
-          <span>절기 분 단위 계산</span>
-          <span>서머타임·지역 보정</span>
-          <span>적용 기준 공개</span>
+      <section className="hero mystic">
+        <StarField count={80} />
+        <Celestial />
+        <div className="hero-copy">
+          <p className="eyebrow">運結 · 정통 만세력</p>
+          <h1>
+            태어난 순간의 하늘을
+            <br />
+            정확하게 읽습니다
+          </h1>
+          <p>별과 절기의 움직임을 분 단위로 계산해 당신의 사주팔자를 세워요.</p>
+          <a className="hero-cta" href="#birth-form">내 사주 보러 가기</a>
         </div>
       </section>
 
-      <form className="card lift" onSubmit={submit} noValidate>
+      <form id="birth-form" className="card lift" onSubmit={submit} noValidate>
         <div className="section-label">기본 정보</div>
         <h2>생년월일시를 알려주세요</h2>
         <p className="sub">입력한 정보는 이 기기에만 저장돼요.</p>
