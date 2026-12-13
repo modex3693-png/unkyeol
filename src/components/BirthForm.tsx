@@ -82,7 +82,7 @@ export default function BirthForm({ onSubmit, initial }: Props) {
         </div>
       </section>
 
-      <form id="birth-form" className="card lift" onSubmit={submit} noValidate>
+      <form id="birth-form" className="card lift form-glass" onSubmit={submit} noValidate>
         <div className="section-label">기본 정보</div>
         <h2>생년월일시를 알려주세요</h2>
         <p className="sub">입력한 정보는 이 기기에만 저장돼요.</p>

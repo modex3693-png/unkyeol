@@ -230,7 +230,6 @@ details.advanced[open] summary::after { content: '−'; }
   .app { padding-top: 0; }
   .hero h1 { font-size: 34px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* 탭 */
 .tabs { display: flex; gap: 6px; margin-top: 22px; background: rgba(245,239,227,0.08); border-radius: 12px; padding: 4px; position: relative; z-index: 1; }
@@ -315,7 +314,6 @@ details.advanced[open] summary::after { content: '−'; }
 .dm-glyph { box-shadow: 0 0 30px rgba(214, 189, 138, 0.25), inset 0 0 20px rgba(214, 189, 138, 0.12); }
 .topbar { background: rgba(7, 11, 29, 0.92); }
 
-@media (prefers-reduced-motion: reduce) { .ring, .stars i, .moon-glow { animation: none !important; } }
 html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 .disc .core-dim { fill: rgba(214, 189, 138, 0.08); stroke: rgba(214, 189, 138, 0.25); stroke-width: 0.6; }
 .hero.mystic { justify-content: center; }
@@ -409,7 +407,68 @@ body {
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes discIn { from { opacity: 0; transform: scale(0.85) rotate(-20deg); } to { opacity: 1; transform: none; } }
 
+
+
+/* 동작 줄이기 설정: 시차(마우스 따라 움직임)만 끄고, 은은한 배경 움직임은 유지 */
 @media (prefers-reduced-motion: reduce) {
-  .celestial, .stars, .neb, .shooting span, .hero-copy > *, .celestial .disc, .disc .core, .disc .constellation line, .disc .constellation circle { animation: none !important; opacity: 1; transform: none !important; }
-  .shooting { display: none; }
+  .celestial, .stars { transition: none; }
 }
+
+/* ===== 입력 카드: 밤하늘 유리 질감 ===== */
+.form-glass {
+  background: linear-gradient(160deg, rgba(36, 42, 88, 0.72), rgba(14, 19, 46, 0.82)) !important;
+  border: 1px solid rgba(214, 189, 138, 0.28) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  color: var(--cream); position: relative; overflow: hidden;
+}
+.form-glass::before {
+  content: ''; position: absolute; width: 320px; height: 320px; right: -140px; top: -140px; border-radius: 50%;
+  border: 1px solid rgba(214, 189, 138, 0.18); box-shadow: 0 0 0 26px rgba(214, 189, 138, 0.04), 0 0 0 52px rgba(214, 189, 138, 0.025);
+  pointer-events: none; animation: spin 80s linear infinite;
+}
+.form-glass > * { position: relative; }
+.form-glass h2 { color: #f6ecd6; font-size: 22px; }
+.form-glass .sub { color: rgba(245, 239, 227, 0.55); }
+.form-glass .section-label { color: var(--gold-2); }
+.form-glass .field > label, .form-glass .field-label { color: rgba(245, 239, 227, 0.78); font-weight: 500; letter-spacing: 0.02em; }
+.form-glass .input, .form-glass .select {
+  background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(214, 189, 138, 0.25); color: #f6ecd6; color-scheme: dark;
+}
+.form-glass .input::placeholder { color: rgba(245, 239, 227, 0.38); }
+.form-glass .input:focus, .form-glass .select:focus { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(214, 189, 138, 0.18), 0 0 24px rgba(214, 189, 138, 0.12); background-color: rgba(255, 255, 255, 0.08); }
+.form-glass .input:disabled { background-color: rgba(255, 255, 255, 0.02); color: rgba(245, 239, 227, 0.3); }
+.form-glass .select { background-image: linear-gradient(45deg, transparent 50%, var(--gold-2) 50%), linear-gradient(135deg, var(--gold-2) 50%, transparent 50%); }
+.form-glass .select option { background: #141a3a; color: #f6ecd6; }
+.form-glass .segmented { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(214, 189, 138, 0.18); }
+.form-glass .segmented button { color: rgba(245, 239, 227, 0.6); }
+.form-glass .segmented button[aria-pressed='true'] { background: linear-gradient(180deg, #d9be86, #b8955a); color: #10152f; box-shadow: 0 4px 14px rgba(184, 149, 90, 0.35); }
+.form-glass .check { color: rgba(245, 239, 227, 0.72); }
+.form-glass .check input { accent-color: var(--gold); }
+.form-glass .hint { color: rgba(245, 239, 227, 0.42); }
+.form-glass details.advanced { border-top-color: rgba(214, 189, 138, 0.18); }
+.form-glass details.advanced summary { color: rgba(245, 239, 227, 0.75); }
+.form-glass details.advanced summary::after { color: var(--gold-2); }
+.form-glass .radio { background: rgba(255, 255, 255, 0.04); border-color: rgba(214, 189, 138, 0.18); color: #f6ecd6; }
+.form-glass .radio small { color: rgba(245, 239, 227, 0.45); }
+.form-glass .radio input { accent-color: var(--gold); }
+.form-glass .privacy-note, .form-glass .link-btn { color: rgba(245, 239, 227, 0.45); }
+.form-glass .error { background: rgba(184, 83, 61, 0.18); color: #f3c3b5; border: 1px solid rgba(184, 83, 61, 0.4); }
+.form-glass .btn-primary { position: relative; overflow: hidden; }
+.form-glass .btn-primary::after {
+  content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg); animation: sheen 4.5s ease-in-out infinite;
+}
+@keyframes sheen { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+.form-glass .field { animation: fadeUp 0.8s cubic-bezier(.2,.8,.2,1) both; }
+.form-glass .field:nth-of-type(2) { animation-delay: 0.08s; }
+.form-glass .field:nth-of-type(3) { animation-delay: 0.16s; }
+.form-glass .field:nth-of-type(4) { animation-delay: 0.24s; }
+.form-glass .field:nth-of-type(5) { animation-delay: 0.32s; }
+@media (max-width: 959px) { .form-glass { margin-top: -40px !important; } }
+.form-glass .check input { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(214, 189, 138, 0.5); background: rgba(255, 255, 255, 0.05); display: inline-grid; place-content: center; cursor: pointer; flex: none; }
+.form-glass .check input::after { content: ''; width: 10px; height: 6px; border-left: 2px solid #10152f; border-bottom: 2px solid #10152f; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+.form-glass .check input:checked { background: linear-gradient(180deg, #d9be86, #b8955a); border-color: transparent; }
+.form-glass .check input:checked::after { opacity: 1; }
+.form-glass .check input:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }

@@ -7,7 +7,7 @@ export function useParallax<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el) return;
     let raf = 0;
     const set = (x: number, y: number) => {
       cancelAnimationFrame(raf);
