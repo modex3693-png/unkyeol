@@ -112,8 +112,12 @@ export function analyzeQuestion(raw: string): QuestionAnalysis {
 }
 
 // ---------- 문장 도우미 ----------
+// 숫자로 끝나면 읽는 소리로 받침을 정한다: 0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔 (10은 십)
+const DIGIT_BATCHIM = '0136780';
+const DIGIT_RIEUL = '178';
 function hasBatchim(word: string): boolean {
-  const ch = word.trim().slice(-1);
+  const ch = word.trim().replace(/[)'"’”\]]+$/, '').slice(-1);
+  if (/[0-9]/.test(ch)) return DIGIT_BATCHIM.includes(ch);
   const code = ch.charCodeAt(0) - 0xac00;
   if (code < 0 || code > 11171) return false;
   return code % 28 !== 0;
@@ -122,8 +126,9 @@ function hasBatchim(word: string): boolean {
 export function josa(word: string, pair: '이/가' | '은/는' | '을/를' | '과/와' | '이에요/예요' | '으로/로'): string {
   const [withB, withoutB] = pair.split('/');
   if (pair === '으로/로') {
-    const code = word.trim().slice(-1).charCodeAt(0) - 0xac00;
-    const rieul = code >= 0 && code <= 11171 && code % 28 === 8;
+    const last = word.trim().replace(/[)'"’”\]]+$/, '').slice(-1);
+    const code = last.charCodeAt(0) - 0xac00;
+    const rieul = DIGIT_RIEUL.includes(last) || (code >= 0 && code <= 11171 && code % 28 === 8);
     return word + (hasBatchim(word) && !rieul ? withB : withoutB);
   }
   return word + (hasBatchim(word) ? withB : withoutB);

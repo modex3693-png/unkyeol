@@ -4,6 +4,8 @@ import { cryptoRng, shuffleDeck, type Drawn } from '../../engine/tarot';
 import { analyzeQuestion, buildReading, SPREADS, TOPIC_LABEL, type SpreadId, type TopicKey } from '../../engine/tarotReading';
 import FlipCard, { CardBack } from '../TarotCard';
 import ReadingView from './ReadingView';
+import { buildScript } from '../../engine/tarotReader';
+import { AnswerBubble, CardBubble, IntroBubble } from './ReaderTalk';
 
 const TOPICS: TopicKey[] = ['general', 'love', 'partner', 'reunion', 'marriage', 'work', 'jobChange', 'business', 'money', 'relations', 'study', 'decision'];
 const SPREAD_ORDER: SpreadId[] = ['one', 'three', 'sao', 'choice', 'relation', 'celtic'];
@@ -29,27 +31,14 @@ export default function Consult({ onOpenCard }: { onOpenCard: (c: CardData) => v
   const spread = SPREADS[effSpread];
   const need = spread.positions.length;
 
-  useEffect(() => {
-    if (step !== 'pick' || shown >= picked.length || picked.length < need) return;
-    const t = setTimeout(() => setShown((s) => s + 1), shown === 0 ? 400 : 420);
-    return () => clearTimeout(t);
-  }, [step, picked.length, shown, need]);
-
-  const done = step === 'pick' && picked.length === need && shown === need;
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => {
-      setStep('result');
-      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-    }, 900);
-    return () => clearTimeout(t);
-  }, [done]);
-
+  const [showDetail, setShowDetail] = useState(false);
+  const allPicked = picked.length === need && step !== 'ask';
   const start = () => {
     if (analysis.crisis) { setCrisis(true); return; }
     setDeck(shuffleDeck(DECK.length, cryptoRng));
     setPicked([]);
     setShown(0);
+    setShowDetail(false);
     setStep('pick');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -65,10 +54,22 @@ export default function Consult({ onOpenCard }: { onOpenCard: (c: CardData) => v
   };
 
   const reading = useMemo(() => {
-    if (step !== 'result') return null;
+    if (!allPicked) return null;
     const drawn = picked.map((i) => ({ id: DECK[deck[i].id].id, reversed: deck[i].reversed }));
     return buildReading(analysis, effTopic, spread, drawn);
-  }, [step, picked, deck, analysis, effTopic, spread]);
+  }, [allPicked, picked, deck, analysis, effTopic, spread]);
+  const script = useMemo(() => (reading ? buildScript(reading) : null), [reading]);
+
+  // 실제 상담처럼: 카드가 뒤집히는 모습을 먼저 보여 준 뒤, 상담가의 풀이로 내려간다.
+  const flipNext = () => {
+    document.querySelector(`.t-layout .slot-${shown}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setShown((s) => Math.min(need, s + 1));
+  };
+  const flipAll = () => setShown(need);
+  const hearAnswer = () => setStep('result');
+  useEffect(() => {
+    if (step === 'result') setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  }, [step]);
 
   if (crisis) {
     return (
@@ -128,7 +129,7 @@ export default function Consult({ onOpenCard }: { onOpenCard: (c: CardData) => v
     <>
       <section className="card lift t-stage">
         <div className="section-label">{spread.name}</div>
-        <h2>{picked.length < need ? `마음이 끌리는 카드를 ${need}장 골라 주세요` : step === 'result' ? '카드가 모두 펼쳐졌어요' : '카드를 펼치는 중이에요'}</h2>
+        <h2>{picked.length < need ? `마음이 끌리는 카드를 ${need}장 골라 주세요` : shown < need ? '카드를 한 장씩 뒤집어 보세요' : '카드가 모두 펼쳐졌어요'}</h2>
         <p className="sub">{question ? `질문: ${question}` : '질문을 마음속에 떠올리며 골라 보세요.'}</p>
         {step === 'pick' && picked.length < need && (
           <div className="t-table" aria-label="78장 카드 덱">
@@ -160,19 +161,50 @@ export default function Consult({ onOpenCard }: { onOpenCard: (c: CardData) => v
             const idx = picked[k];
             const d = idx === undefined ? null : deck[idx];
             return (
-              <div key={k} className={`t-slot slot-${k}`}>
-                {d ? <FlipCard card={DECK[d.id]} reversed={d.reversed} flipped={k < shown} /> : <div className="t-slot-empty">{k + 1}</div>}
+              <div key={k} className={`t-slot slot-${k} ${allPicked && k === shown ? "is-next" : ""}`}>
+                {d ? <FlipCard card={DECK[d.id]} reversed={d.reversed} flipped={k < shown} onClick={allPicked && k === shown ? flipNext : undefined} label={`${k + 1}번째 카드 뒤집기`} /> : <div className="t-slot-empty">{k + 1}</div>}
                 <span>{pos.label}</span>
               </div>
             );
           })}
         </div>
-        <p className="t-hint">{picked.length < need ? `${need - picked.length}장 더 골라 주세요` : ''}</p>
-        <button className="t-again" onClick={restart}>{step === 'result' ? '처음으로' : '질문 바꾸기'}</button>
+        <p className="t-hint">{picked.length < need ? `${need - picked.length}장 더 골라 주세요` : shown < need ? '반짝이는 카드를 누르거나 아래 버튼으로 뒤집어요' : ''}</p>
+        {!allPicked && <button className="t-again" onClick={restart}>질문 바꾸기</button>}
       </section>
-      <div ref={resultRef}>
-        {reading && <ReadingView reading={reading} onOpenCard={onOpenCard} onRestart={restart} />}
-      </div>
+
+      {script && reading && (
+        <section className="card lift t-stage rd-panel" aria-live="polite">
+          <div className="section-label">상담</div>
+          <div className="rd-thread">
+            <IntroBubble text={script.intro} />
+            {script.cards.slice(0, shown).map((talk, k) => (
+              <CardBubble key={k} talk={talk} reading={reading.cards[k]} index={k} focus={k === shown - 1 && step !== 'result'} onOpenCard={onOpenCard} />
+            ))}
+            <div ref={resultRef} />
+            {step === 'result' && <AnswerBubble answer={script.answer} question={reading.question.text} />}
+          </div>
+          <div className="rd-controls">
+            {shown < need && (
+              <>
+                <button className="btn-primary" onClick={flipNext}>
+                  {shown === 0 ? '첫 번째 카드 뒤집기' : `다음 카드 뒤집기 (${shown + 1}/${need})`}
+                </button>
+                {need > 2 && <button className="t-again" onClick={flipAll}>남은 카드 한 번에 보기</button>}
+              </>
+            )}
+            {shown === need && step !== 'result' && <button className="btn-primary" onClick={hearAnswer}>해답 듣기</button>}
+            {step === 'result' && (
+              <>
+                <button className="t-again" onClick={() => setShowDetail((v) => !v)} aria-expanded={showDetail}>
+                  {showDetail ? '자세한 분석 접기' : '카드별 자세한 분석·조합 보기'}
+                </button>
+                <button className="btn-primary" onClick={restart}>새 질문으로 다시 보기</button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+      {step === 'result' && showDetail && reading && <ReadingView reading={reading} onOpenCard={onOpenCard} onRestart={restart} />}
     </>
   );
 }
