@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import BirthForm, { type FormValues } from './components/BirthForm';
 import Result from './components/Result';
+import Tarot from './components/Tarot';
 import { calculateSaju, type SajuResult } from './engine/saju';
 
 const STORAGE_KEY = 'unkyeol:last-input';
 
 export default function App() {
   const [result, setResult] = useState<SajuResult | null>(null);
+  const [tarot, setTarot] = useState(false);
   const [name, setName] = useState('');
   const [initial] = useState<FormValues | null>(() => {
     try {
@@ -19,10 +21,14 @@ export default function App() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [result]);
+  }, [result, tarot]);
 
   useEffect(() => {
-    const onPop = () => setResult(null);
+    const onPop = (e: PopStateEvent) => {
+      const v = e.state?.view;
+      setTarot(v === 'tarot');
+      if (v !== 'result' && v !== 'tarot') setResult(null);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -37,12 +43,26 @@ export default function App() {
       /* 저장소를 쓸 수 없는 환경은 무시 */
     }
     history.pushState({ view: 'result' }, '');
+    setTarot(false);
     setResult(r);
   };
 
   const goHome = () => {
-    if (history.state?.view === 'result') history.back();
-    else setResult(null);
+    if (history.state?.view === 'result' || history.state?.view === 'tarot') history.back();
+    else {
+      setTarot(false);
+      setResult(null);
+    }
+  };
+
+  const openTarot = () => {
+    history.pushState({ view: 'tarot' }, '');
+    setTarot(true);
+  };
+
+  const closeTarot = () => {
+    if (history.state?.view === 'tarot') history.back();
+    else setTarot(false);
   };
 
   return (
@@ -52,13 +72,30 @@ export default function App() {
           <span className="brand-mark">운결</span>
           <span className="brand-hanja">運結</span>
         </button>
-        {result && (
-          <button className="topbar-action" onClick={goHome}>
-            다시 입력
-          </button>
-        )}
+        <div className="topbar-actions">
+          {tarot ? (
+            <button className="topbar-action" onClick={closeTarot}>
+              {result ? '내 사주로' : '사주 보기'}
+            </button>
+          ) : (
+            <>
+              <button className="topbar-action tarot-link" onClick={openTarot}>타로</button>
+              {result && (
+                <button className="topbar-action" onClick={goHome}>
+                  다시 입력
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </header>
-      {result ? <Result result={result} name={name} /> : <BirthForm onSubmit={handleSubmit} initial={initial} />}
+      {tarot ? (
+        <Tarot />
+      ) : result ? (
+        <Result result={result} name={name} />
+      ) : (
+        <BirthForm onSubmit={handleSubmit} initial={initial} onTarot={openTarot} />
+      )}
       <footer className="footer">
         <div className="brand-mark">운결</div>
         <div>천문 계산 기반 정통 만세력</div>

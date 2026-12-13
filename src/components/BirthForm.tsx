@@ -12,12 +12,13 @@ export interface FormValues {
 
 interface Props {
   onSubmit: (v: FormValues) => void;
+  onTarot?: () => void;
   initial: FormValues | null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export default function BirthForm({ onSubmit, initial }: Props) {
+export default function BirthForm({ onSubmit, initial, onTarot }: Props) {
   const i = initial?.input;
   const [name, setName] = useState(initial?.name ?? '');
   const [gender, setGender] = useState<BirthInput['gender']>(i?.gender ?? 'female');
@@ -79,6 +80,7 @@ export default function BirthForm({ onSubmit, initial }: Props) {
           </h1>
           <p>별과 절기의 움직임을 분 단위로 계산해 당신의 사주팔자를 세워요.</p>
           <a className="hero-cta" href="#birth-form">내 사주 보러 가기</a>
+          {onTarot && <button type="button" className="hero-tarot" onClick={onTarot}>✦ 타로 한 장 뽑기</button>}
         </div>
       </section>
 
