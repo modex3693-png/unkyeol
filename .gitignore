@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 빌드 때 받는 타로 원판 이미지
+public/tarot/

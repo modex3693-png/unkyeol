@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { dailyCard, seededRng, shuffleDeck } from './tarot';
-import { TAROT } from '../content/tarot';
+import { DECK } from '../content/tarot';
 
 describe('타로', () => {
-  it('22장이 모두 다른 번호로 한 번씩 나온다', () => {
-    expect(TAROT.map((c) => c.id)).toEqual(Array.from({ length: 22 }, (_, i) => i));
+  it('78장이 모두 한 번씩 나온다', () => {
+    expect(DECK).toHaveLength(78);
     for (let k = 0; k < 200; k++) {
-      const deck = shuffleDeck(22, seededRng(`t${k}`));
-      expect(new Set(deck.map((d) => d.id)).size).toBe(22);
+      const deck = shuffleDeck(78, seededRng(`t${k}`));
+      expect(new Set(deck.map((d) => d.id)).size).toBe(78);
     }
   });
   it('셔플이 한쪽으로 치우치지 않는다', () => {

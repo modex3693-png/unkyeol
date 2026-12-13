@@ -1,51 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { TAROT, THREE_POS, TOPIC_LABEL, type TarotCard, type Topic } from '../content/tarot';
-import { cryptoRng, dailyCard, localDateKey, shuffleDeck, type Drawn } from '../engine/tarot';
+import { useMemo, useState } from 'react';
+import { DECK, SUIT_INFO, type CardData, type Suit } from '../content/tarot';
+import { dailyCard, localDateKey } from '../engine/tarot';
+import { readCard } from '../engine/tarotReading';
 import { StarField } from './Celestial';
-import FlipCard, { CardBack } from './TarotCard';
+import CardDetail from './tarot/CardDetail';
+import Consult from './tarot/Consult';
+import FlipCard, { CardFace } from './TarotCard';
 
-type Mode = 'daily' | 'three';
+type Mode = 'daily' | 'consult' | 'dict';
 const DAILY_KEY = 'unkyeol:tarot-daily';
-const TOPICS: Topic[] = ['general', 'love', 'money', 'work'];
 
-function topicLine(card: TarotCard, topic: Topic) {
-  if (topic === 'love') return card.love;
-  if (topic === 'money') return card.money;
-  if (topic === 'work') return card.work;
-  return null;
-}
-
-function Reading({ d, pos, topic }: { d: Drawn; pos?: string; topic: Topic }) {
-  const c = TAROT[d.id];
-  const tl = topicLine(c, topic);
-  return (
-    <article className="t-reading">
-      <header>
-        {pos && <span className="t-pos">{pos}</span>}
-        <strong>{c.roman}. {c.name}</strong>
-        <span className={`t-dir ${d.reversed ? 'rev' : ''}`}>{d.reversed ? '역방향' : '정방향'}</span>
-      </header>
-      <div className="t-keys">{c.keywords.map((k) => <span key={k}>{k}</span>)}</div>
-      <p>{d.reversed ? c.rev : c.up}</p>
-      {tl && (
-        <p className="t-topic">
-          <b>{TOPIC_LABEL[topic]}</b> {d.reversed ? `막힌 부분이 풀리면 이렇게 흘러가요. ${tl}` : tl}
-        </p>
-      )}
-      {topic === 'general' && !pos && (
-        <ul className="t-areas">
-          <li><b>연애</b>{c.love}</li>
-          <li><b>재물</b>{c.money}</li>
-          <li><b>일·학업</b>{c.work}</li>
-        </ul>
-      )}
-    </article>
-  );
-}
-
-function Daily() {
+function Daily({ onOpenCard }: { onOpenCard: (c: CardData) => void }) {
   const today = localDateKey();
-  const d = useMemo(() => dailyCard(TAROT.length, today), [today]);
+  const d = useMemo(() => dailyCard(DECK.length, today), [today]);
+  const card = DECK[d.id];
   const [flipped, setFlipped] = useState(() => {
     try { return localStorage.getItem(DAILY_KEY) === today; } catch { return false; }
   });
@@ -53,154 +21,93 @@ function Daily() {
     setFlipped(true);
     try { localStorage.setItem(DAILY_KEY, today); } catch { /* 무시 */ }
   };
-  const c = TAROT[d.id];
+  const r = readCard({ id: card.id, reversed: d.reversed }, { label: '오늘의 카드', kind: 'present', hint: '' }, 'general');
   return (
     <>
       <section className="card lift t-stage">
         <div className="section-label">오늘의 한 장</div>
-        <h2>{flipped ? `오늘의 카드는 ${c.name}` : '카드를 눌러 뒤집어 보세요'}</h2>
-        <p className="sub">하루에 한 장, 오늘 하루의 흐름을 비춰 주는 카드예요. 자정이 지나면 새 카드가 기다려요.</p>
+        <h2>{flipped ? `오늘의 카드는 ${card.ko}` : '카드를 눌러 뒤집어 보세요'}</h2>
+        <p className="sub">78장 가운데 오늘 하루를 비춰 줄 한 장이에요. 자정이 지나면 새 카드가 기다려요.</p>
         <div className="t-single">
-          <FlipCard card={c} reversed={d.reversed} flipped={flipped} onClick={flipped ? undefined : flip} label="오늘의 카드 뒤집기" />
+          <FlipCard card={card} reversed={d.reversed} flipped={flipped} onClick={flipped ? undefined : flip} label="오늘의 카드 뒤집기" />
         </div>
       </section>
       {flipped && (
         <section className="card t-result">
-          <Reading d={d} topic="general" />
-          <div className="t-advice"><small>오늘의 조언</small>{c.advice}</div>
+          <article className="t-reading">
+            <header>
+              <strong>{card.ko}</strong>
+              <span className={`t-dir ${d.reversed ? 'rev' : ''}`}>{d.reversed ? '역방향' : '정방향'}</span>
+            </header>
+            {d.reversed && <p className="rv-revtype"><b>{r.revTypeLabel}</b> {r.revTypeDesc}</p>}
+            <div className="t-keys">{r.keywords.map((k) => <span key={k}>{k}</span>)}</div>
+            <p>{r.positionText}</p>
+            <ul className="t-areas">
+              <li><b>연애</b>{card.topics.love}</li>
+              <li><b>일</b>{card.topics.work}</li>
+              <li><b>재물</b>{card.topics.money}</li>
+              <li><b>관계</b>{card.topics.relations}</li>
+            </ul>
+          </article>
+          <div className="t-advice"><small>오늘의 실천</small>{card.action}</div>
+          <button className="rv-link" onClick={() => onOpenCard(card)}>이 카드의 상징과 원전 의미 보기</button>
         </section>
       )}
     </>
   );
 }
 
-function Three() {
-  const [topic, setTopic] = useState<Topic>('general');
-  const [deck, setDeck] = useState<Drawn[]>(() => shuffleDeck(TAROT.length, cryptoRng));
-  const [picked, setPicked] = useState<number[]>([]);
-  const [shown, setShown] = useState(0);
-  const [shuffling, setShuffling] = useState(false);
-  const resultRef = useRef<HTMLDivElement>(null);
-
-  // 세 장을 고르면 한 장씩 차례로 뒤집는다.
-  useEffect(() => {
-    if (shown >= picked.length) return;
-    const t = setTimeout(() => setShown((s) => s + 1), shown === 0 ? 450 : 650);
-    return () => clearTimeout(t);
-  }, [picked.length, shown]);
-
-  const done = picked.length === 3 && shown === 3;
-  useEffect(() => {
-    if (done) setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 500);
-  }, [done]);
-
-  const pick = (i: number) => {
-    if (picked.length >= 3 || picked.includes(i)) return;
-    setPicked((p) => [...p, i]);
-  };
-
-  const reshuffle = () => {
-    setShuffling(true);
-    setPicked([]);
-    setShown(0);
-    setTimeout(() => {
-      setDeck(shuffleDeck(TAROT.length, cryptoRng));
-      setShuffling(false);
-    }, 700);
-  };
-
-  const n = deck.length;
+function Dictionary({ onOpenCard }: { onOpenCard: (c: CardData) => void }) {
+  const [filter, setFilter] = useState<'major' | Suit>('major');
+  const list = DECK.filter((c) => (filter === 'major' ? c.arcana === 'major' : c.suit === filter));
   return (
-    <>
-      <section className="card lift t-stage">
-        <div className="section-label">과거 · 현재 · 미래</div>
-        <h2>마음속 질문을 떠올리고 세 장을 골라 주세요</h2>
-        <p className="sub">무엇이 궁금한지 고른 뒤, 끌리는 카드를 차례로 누르면 돼요.</p>
-        <div className="rel-chips t-topics">
-          {TOPICS.map((t) => (
-            <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(t)}>{TOPIC_LABEL[t]}</button>
-          ))}
-        </div>
-
-        <div className={`t-fan ${shuffling ? 'is-shuffling' : ''}`} aria-label="카드 덱">
-          {deck.map((_, i) => {
-            const mid = (n - 1) / 2;
-            const rot = (i - mid) * 3.2;
-            const lift = Math.abs(i - mid) ** 2 * 0.22;
-            const isPicked = picked.includes(i);
-            return (
-              <button
-                key={i}
-                type="button"
-                className={`t-fan-card ${isPicked ? 'is-picked' : ''}`}
-                style={{ left: `calc(${(i / (n - 1)).toFixed(4)} * (100% - var(--cw)))`, transform: `translateY(${lift}px) rotate(${rot}deg)`, animationDelay: `${(i % 7) * 40}ms` }}
-                onClick={() => pick(i)}
-                disabled={isPicked || picked.length >= 3 || shuffling}
-                aria-label={`${i + 1}번째 카드 고르기`}
-              >
-                <CardBack />
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="t-slots">
-          {THREE_POS.map((pos, k) => {
-            const idx = picked[k];
-            const d = idx === undefined ? null : deck[idx];
-            return (
-              <div key={pos} className="t-slot">
-                {d ? (
-                  <FlipCard card={TAROT[d.id]} reversed={d.reversed} flipped={k < shown} />
-                ) : (
-                  <div className="t-slot-empty">{k + 1}</div>
-                )}
-                <span>{pos}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="t-hint">
-          {picked.length < 3 ? `${3 - picked.length}장 더 골라 주세요` : done ? '카드가 모두 펼쳐졌어요' : '카드를 펼치는 중이에요'}
-        </p>
-        {picked.length > 0 && <button type="button" className="t-again" onClick={reshuffle}>다시 섞기</button>}
-      </section>
-
-      {done && (
-        <div ref={resultRef} className="t-three-result">
-          <section className="card t-result">
-            {picked.map((idx, k) => (
-              <Reading key={k} d={deck[idx]} pos={THREE_POS[k]} topic={topic} />
-            ))}
-            <div className="t-advice"><small>카드가 건네는 조언</small>{TAROT[deck[picked[2]].id].advice}</div>
-          </section>
-        </div>
-      )}
-    </>
+    <section className="card lift t-stage">
+      <div className="section-label">카드 사전</div>
+      <h2>78장의 상징과 의미</h2>
+      <p className="sub">카드를 누르면 원전 의미, 그림 속 상징, 위치별·주제별 해석을 모두 볼 수 있어요.</p>
+      <div className="rel-chips t-topics">
+        <button type="button" aria-pressed={filter === 'major'} onClick={() => setFilter('major')}>메이저 22</button>
+        {(Object.keys(SUIT_INFO) as Suit[]).map((s) => (
+          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)}>{SUIT_INFO[s].ko} 14</button>
+        ))}
+      </div>
+      {filter !== 'major' && <p className="dict-suit">{SUIT_INFO[filter].element}의 슈트 · {SUIT_INFO[filter].domain}</p>}
+      <div className="dict-grid">
+        {list.map((c) => (
+          <button key={c.id} className="dict-item" onClick={() => onOpenCard(c)}>
+            <CardFace card={c} />
+            <span>{c.ko}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
 export default function Tarot() {
-  const [mode, setMode] = useState<Mode>('daily');
+  const [mode, setMode] = useState<Mode>('consult');
+  const [detail, setDetail] = useState<CardData | null>(null);
   return (
     <>
       <section className="result-hero tarot-hero">
         <StarField count={50} seed={33} />
-        <p className="meta">메이저 아르카나 22장</p>
+        <p className="meta">라이더-웨이트-스미스 78장</p>
         <h1 className="tarot-title">운결 타로</h1>
-        <p className="tarot-lead">별빛 아래 카드 한 장이 지금 마음에 필요한 이야기를 들려줘요.</p>
+        <p className="tarot-lead">질문을 읽고, 카드의 상징과 카드 사이의 관계까지 함께 풀어 드려요.</p>
         <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={mode === 'consult'} onClick={() => setMode('consult')}>타로 상담</button>
           <button role="tab" aria-selected={mode === 'daily'} onClick={() => setMode('daily')}>오늘의 한 장</button>
-          <button role="tab" aria-selected={mode === 'three'} onClick={() => setMode('three')}>세 장 펼치기</button>
+          <button role="tab" aria-selected={mode === 'dict'} onClick={() => setMode('dict')}>카드 사전</button>
         </div>
       </section>
       <div className="tarot-body">
-        {mode === 'daily' ? <Daily /> : <Three />}
+        {mode === 'daily' ? <Daily onOpenCard={setDetail} /> : mode === 'dict' ? <Dictionary onOpenCard={setDetail} /> : <Consult onOpenCard={setDetail} />}
         <p className="disclaimer">
-          타로는 지금의 마음을 비춰 보는 놀이이자 성찰의 도구예요. 중요한 결정은 스스로의 판단과 전문가의 조언을 함께 참고해 주세요.
-          카드는 기기 안에서 무작위로 섞이며 어떤 정보도 서버로 보내지 않아요.
+          타로는 지금의 마음과 상황을 비춰 보는 성찰의 도구예요. 미래를 확정하지 않으며, 건강·법률·투자 같은 중요한 결정은 전문가와 상의해 주세요.
+          카드는 기기 안에서 무작위로 섞여요.
         </p>
       </div>
+      {detail && <CardDetail card={detail} onClose={() => setDetail(null)} />}
     </>
   );
 }

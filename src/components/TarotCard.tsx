@@ -1,5 +1,13 @@
-import type { ReactNode } from 'react';
-import type { Emblem, TarotCard as Card } from '../content/tarot';
+import { useState, type ReactNode } from 'react';
+import { cardImage, NUMBER_INFO, type CardData } from '../content/tarot';
+
+type Emblem =
+  | 'spark' | 'infinity' | 'moon' | 'wheat' | 'crown' | 'key' | 'hearts' | 'chariot' | 'lion' | 'lantern'
+  | 'wheel' | 'scales' | 'hanged' | 'scythe' | 'cups' | 'horns' | 'tower' | 'star' | 'moonface' | 'sun' | 'trumpet' | 'wreath'
+  | 'suit-wands' | 'suit-cups' | 'suit-swords' | 'suit-pentacles';
+
+const MAJOR_EMBLEM: Emblem[] = ['spark', 'infinity', 'moon', 'wheat', 'crown', 'key', 'hearts', 'chariot', 'lion', 'lantern', 'wheel', 'scales', 'hanged', 'scythe', 'cups', 'horns', 'tower', 'star', 'moonface', 'sun', 'trumpet', 'wreath'];
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
 
 // 카드 가운데 상징. viewBox 0 0 100 100, 금색 선 위주.
 const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -181,6 +189,30 @@ const EMBLEMS: Record<Emblem, ReactNode> = {
       <path d="M20 84 C30 76 40 76 50 84 C60 76 70 76 80 84" />
     </g>
   ),
+  'suit-wands': (
+    <g {...S}>
+      <path d="M38 86 L62 16" strokeWidth="4" />
+      <path d="M44 66 q-10 -2 -12 -10 M52 44 q10 0 13 -8 M57 30 q-8 -4 -8 -11" />
+    </g>
+  ),
+  'suit-cups': (
+    <g {...S}>
+      <path d="M30 22 H70 L66 46 C64 58 36 58 34 46 Z M50 58 V76 M36 80 H64" />
+      <path d="M36 30 H64" opacity="0.6" />
+    </g>
+  ),
+  'suit-swords': (
+    <g {...S}>
+      <path d="M50 12 L56 24 V70 H44 V24 Z M32 70 H68 M50 70 V88" />
+      <circle cx="50" cy="16" r="10" opacity="0.5" />
+    </g>
+  ),
+  'suit-pentacles': (
+    <g {...S}>
+      <circle cx="50" cy="50" r="32" />
+      <polygon points={star(50, 52, 24)} />
+    </g>
+  ),
   wreath: (
     <g {...S}>
       <ellipse cx="50" cy="50" rx="22" ry="32" />
@@ -193,15 +225,35 @@ const EMBLEMS: Record<Emblem, ReactNode> = {
   ),
 };
 
-export function CardFace({ card, reversed }: { card: Card; reversed?: boolean }) {
+function rankLabel(card: CardData) {
+  if (card.arcana === 'major') return ROMAN[card.rank];
+  if (card.rank === 1) return 'ACE';
+  return card.rank <= 10 ? String(card.rank) : NUMBER_INFO[card.rank].ko;
+}
+
+/** 이미지가 없을 때 쓰는 그림 카드 앞면 */
+export function CardFallback({ card }: { card: CardData }) {
+  const emblem: Emblem = card.arcana === 'major' ? MAJOR_EMBLEM[card.rank] : (`suit-${card.suit}` as Emblem);
   return (
-    <div className={`tcard-face ${reversed ? 'is-rev' : ''}`}>
-      <div className="tcard-inner">
-        <span className="tcard-roman">{card.roman}</span>
-        <svg className="tcard-emblem" viewBox="0 0 100 100" aria-hidden="true">{EMBLEMS[card.emblem]}</svg>
-        <span className="tcard-name">{card.name}</span>
-        <span className="tcard-en">{card.en}</span>
-      </div>
+    <div className="tcard-inner">
+      <span className="tcard-roman">{rankLabel(card)}</span>
+      <svg className="tcard-emblem" viewBox="0 0 100 100" aria-hidden="true">{EMBLEMS[emblem]}</svg>
+      <span className="tcard-name">{card.ko}</span>
+      <span className="tcard-en">{card.en}</span>
+    </div>
+  );
+}
+
+/** 카드 앞면: 1909년 원판 이미지, 받지 못했으면 그림 카드 */
+export function CardFace({ card, reversed }: { card: CardData; reversed?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={`tcard-face ${reversed ? 'is-rev' : ''} ${failed ? '' : 'has-img'}`}>
+      {failed ? (
+        <CardFallback card={card} />
+      ) : (
+        <img className="tcard-img" src={cardImage(card)} alt={`${card.ko} (${card.en})`} loading="lazy" onError={() => setFailed(true)} draggable={false} />
+      )}
     </div>
   );
 }
@@ -227,7 +279,7 @@ export function CardBack() {
 
 /** 뒤집히는 카드. flipped가 true면 앞면이 보인다. */
 export default function FlipCard({ card, reversed, flipped, onClick, label }: {
-  card: Card;
+  card: CardData;
   reversed: boolean;
   flipped: boolean;
   onClick?: () => void;
@@ -239,7 +291,7 @@ export default function FlipCard({ card, reversed, flipped, onClick, label }: {
       className={`tcard ${flipped ? 'is-flipped' : ''}`}
       onClick={onClick}
       disabled={!onClick}
-      aria-label={flipped ? `${card.name}${reversed ? ' 역방향' : ''}` : label ?? '카드 뒤집기'}
+      aria-label={flipped ? `${card.ko}${reversed ? ' 역방향' : ''}` : label ?? '카드 뒤집기'}
     >
       <div className="tcard-rot">
         <CardBack />
