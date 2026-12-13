@@ -50,7 +50,7 @@ async function tarot(req: Request, env: Env): Promise<Response> {
   }
   if (!reading || typeof reading !== 'object' || !Array.isArray((reading as { cards?: unknown }).cards)) return json({ error: 'bad_request' }, 400);
 
-  const model = env.AI_MODEL || 'claude-opus-5-5';
+  const model = env.AI_MODEL || 'claude-haiku-5-5';
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const withFallback = /^claude-(opus-5-5|fable-5|sonnet-5-5)/.test(model);
   try {
