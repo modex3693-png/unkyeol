@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import Today from './Today';
+import Compat from './Compat';
 import { StarField } from './Celestial';
 import {
   BRANCHES, BRANCH_ELEMENT, ELEMENTS, ELEMENT_HANJA, ELEMENT_KO, STEMS, STEMS_HANJA, BRANCHES_HANJA, STEM_ELEMENT, ZODIAC,
@@ -28,7 +29,7 @@ function Glyph({ hanja, ko, element, kind }: { hanja: string; ko: string; elemen
 
 export default function Result({ result: r, name }: { result: SajuResult; name: string }) {
   const report = useMemo(() => buildReport(r), [r]);
-  const [tab, setTab] = useState<'today' | 'saju'>('today');
+  const [tab, setTab] = useState<'today' | 'saju' | 'compat'>('today');
   const pillars = analyzePillars(r);
   const dm = report.dayMaster;
   const me = STEM_ELEMENT[r.day.stem];
@@ -80,11 +81,12 @@ export default function Result({ result: r, name }: { result: SajuResult; name: 
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'today'} onClick={() => setTab('today')}>오늘의 운세</button>
           <button role="tab" aria-selected={tab === 'saju'} onClick={() => setTab('saju')}>사주 분석</button>
+          <button role="tab" aria-selected={tab === 'compat'} onClick={() => setTab('compat')}>궁합</button>
         </div>
       </section>
 
       <div className="result-body">
-      {tab === 'today' ? <Today result={r} report={report} name={name} /> : <>
+      {tab === 'today' ? <Today result={r} report={report} name={name} /> : tab === 'compat' ? <Compat me={r} myName={name} /> : <>
 
       <section className="card lift">
         <div className="section-label">사주 원국</div>

@@ -472,3 +472,23 @@ body {
 .form-glass .check input:checked { background: linear-gradient(180deg, #d9be86, #b8955a); border-color: transparent; }
 .form-glass .check input:checked::after { opacity: 1; }
 .form-glass .check input:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+/* 궁합 */
+.rel-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rel-chips button { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(214, 189, 138, 0.3); background: rgba(255, 255, 255, 0.04); color: rgba(245, 239, 227, 0.75); font-size: 14px; }
+.rel-chips button[aria-pressed='true'] { background: linear-gradient(180deg, #d9be86, #b8955a); color: #10152f; border-color: transparent; font-weight: 700; }
+.compat-form .row { flex-wrap: wrap; }
+.compat-form .row > .field { flex: 1 1 200px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr); align-items: center; gap: 8px; background: var(--navy); border-radius: 18px; padding: 20px 12px; margin-top: 14px; }
+.pair .ring { width: 120px; height: 120px; }
+.person { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--cream); }
+.person strong { font-size: 15px; font-weight: 600; }
+.person small { font-size: 11.5px; color: rgba(245, 239, 227, 0.6); }
+.pglyph { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: 28px; font-weight: 700; box-shadow: 0 0 0 3px rgba(214, 189, 138, 0.35); }
+.factor-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.factor-list li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; font-size: 14.5px; color: var(--ink-2); }
+.factor-list span { text-align: center; font-weight: 700; font-size: 13px; border-radius: 8px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.factor-list .plus { background: #e6eee3; color: #3f6b4b; }
+.factor-list .minus { background: #f6e2dc; color: #9a4632; }
+.tabs button { font-size: 14px; }
+@media (min-width: 960px) { .result-body > .compat-form { column-span: all; display: block; } }
