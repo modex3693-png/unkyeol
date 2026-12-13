@@ -108,7 +108,10 @@ function topicLine(c: CardReading, r: Reading): string | undefined {
 function questionText(c: CardReading, r: Reading, shortQ: string): string | undefined {
   const t = topicLine(c, r);
   if (!t) return undefined;
-  return shortQ ? `"${shortQ}" 이 고민에 비춰 보면, ${t}` : `${TOPIC_LABEL[r.topic]} 쪽으로 보면, ${t}`;
+  const sym = /^상징적으로 보면\s*/.test(t);
+  const body = t.replace(/^상징적으로 보면\s*/, '');
+  const lead = sym ? '상징적으로 비춰 보면' : '비춰 보면';
+  return shortQ ? `"${shortQ}" 이 고민에 ${lead}, ${body}` : `${TOPIC_LABEL[r.topic]} 쪽으로 ${sym ? '상징적으로 ' : ''}보면, ${body}`;
 }
 
 const SUIT_SPEED: Record<string, number> = { wands: 2, swords: 1.5, cups: 1, pentacles: 0 };
