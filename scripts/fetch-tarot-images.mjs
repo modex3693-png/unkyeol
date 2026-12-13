@@ -17,21 +17,28 @@ const todo = jobs.filter(([id]) => !existsSync(join(out, `${id}.jpg`)));
 let ok = 0, fail = 0;
 async function get([id, file]) {
   const url = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=360`;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const TRIES = 7;
+  for (let attempt = 0; attempt < TRIES; attempt++) {
     try {
       const res = await fetch(url, { headers: { 'User-Agent': 'UnkyeolSiteBuild/1.0 (static site build; public-domain tarot images)' }, signal: AbortSignal.timeout(20000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const ra = Number(res.headers.get('retry-after'));
+        const err = new Error(`HTTP ${res.status}`);
+        err.wait = Number.isFinite(ra) && ra > 0 ? Math.min(ra, 30) * 1000 : 0;
+        throw err;
+      }
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length < 2000) throw new Error('too small');
       writeFileSync(join(out, `${id}.jpg`), buf);
       ok++;
+      await new Promise((r) => setTimeout(r, 400)); // Wikimedia 요청 제한을 피하려고 간격을 둔다
       return;
     } catch (e) {
-      if (attempt === 2) { fail++; console.warn(`[tarot-images] ${id} 실패: ${e.message}`); }
-      else await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      if (attempt === TRIES - 1) { fail++; console.warn(`[tarot-images] ${id} 실패: ${e.message}`); }
+      else await new Promise((r) => setTimeout(r, Math.max(e.wait || 0, 1500 * 2 ** attempt)));
     }
   }
 }
 const queue = [...todo];
-await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await get(queue.shift()); }));
+await Promise.all(Array.from({ length: 2 }, async () => { while (queue.length) await get(queue.shift()); }));
 console.log(`[tarot-images] 기존 ${jobs.length - todo.length}장, 새로 ${ok}장, 실패 ${fail}장`);
